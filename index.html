@@ -1,0 +1,793 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080f20">
+<title>AKO ANG BAGYO</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #080f20;
+  color: white;
+  font-family: Georgia, serif;
+}
+
+.background {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at 50% 35%,
+    #365984 0%,
+    #203b61 28%,
+    #12233e 60%,
+    #070d19 100%
+  );
+}
+
+.background::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    #09132320,
+    transparent 35%,
+    #030914c9
+  );
+}
+
+.vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    transparent 25%,
+    #02071180
+  );
+  z-index: 2;
+}
+
+#rainCanvas, #lightningCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+#rainCanvas { z-index: 5; }
+#lightningCanvas { z-index: 8; }
+
+.flash {
+  position: fixed;
+  inset: 0;
+  background: #e9f5ff;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.flash.active {
+  animation: flash .65s ease-out;
+}
+
+@keyframes flash {
+  0%, 32%, 58%, 100% { opacity: 0; }
+  5% { opacity: .65; }
+  12% { opacity: .05; }
+  23% { opacity: .42; }
+  48% { opacity: .18; }
+}
+
+/* HEADER */
+
+.header {
+  position: fixed;
+  top: 28px;
+  width: 100%;
+  text-align: center;
+  z-index: 15;
+  pointer-events: none;
+}
+
+.header h1 {
+  font-size: clamp(25px, 7vw, 36px);
+  letter-spacing: 2px;
+  color: #e4f2ff;
+  text-shadow: 0 0 25px #a8d8ff80;
+}
+
+.subtitle {
+  margin-top: 10px;
+  font-family: sans-serif;
+  font-size: 9px;
+  letter-spacing: 5px;
+  color: #a0bddf;
+}
+
+.divider {
+  width: 42px;
+  height: 1px;
+  background: #b8ddff80;
+  margin: 15px auto;
+}
+
+/* LYRICS */
+
+#lyricsContainer {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.lyric-card {
+  position: absolute;
+  top: 0;
+  width: min(390px, 84vw);
+  min-height: 155px;
+  padding: 25px 20px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 22px;
+
+  background: linear-gradient(
+    145deg,
+    rgba(55, 91, 143, .96),
+    rgba(17, 34, 65, .97)
+  );
+
+  border: 1px solid rgba(190, 224, 255, .3);
+
+  box-shadow:
+    0 20px 60px #00000055,
+    inset 0 1px 20px #d5eaff13,
+    0 0 25px #8fc8ff16;
+
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+
+  will-change: transform;
+}
+
+.lyric-card.left { left: 5%; }
+.lyric-card.right { right: 5%; }
+
+.lyric-card::before {
+  content: "✦";
+  position: absolute;
+  top: 14px;
+  left: 17px;
+  color: #c5e4ff;
+  opacity: .7;
+}
+
+.lyric-card::after {
+  content: "✧";
+  position: absolute;
+  bottom: 12px;
+  right: 17px;
+  font-size: 19px;
+  color: #c5e4ff;
+  opacity: .7;
+}
+
+.lyric-text {
+  font-size: clamp(19px, 5vw, 27px);
+  font-weight: 600;
+  line-height: 1.55;
+  text-align: center;
+  color: white;
+  text-shadow: 0 0 22px #b3ddff75;
+  overflow-wrap: anywhere;
+}
+
+/* PROGRESS */
+
+.progress-area {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  width: min(310px, 78%);
+  z-index: 20;
+}
+
+.progress-info {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font: 10px sans-serif;
+  letter-spacing: 2px;
+  color: #b0c9e8;
+}
+
+.progress-track {
+  height: 3px;
+  background: #ffffff25;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: #b5dcff;
+  box-shadow: 0 0 15px #a8d8ff;
+}
+
+/* START */
+
+.start-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  padding: 25px;
+  text-align: center;
+  background: radial-gradient(
+    circle at center,
+    #304d77,
+    #101d33 55%,
+    #070d19
+  );
+  transition: .8s;
+}
+
+.start-screen.hide {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.start-icon {
+  font-size: 42px;
+  color: #c5e4ff;
+  margin-bottom: 25px;
+  animation: pulse 2.5s infinite;
+}
+
+@keyframes pulse {
+  50% {
+    transform: scale(1.13);
+    text-shadow: 0 0 35px #a8d8ff;
+  }
+}
+
+.start-screen h2 {
+  font-size: clamp(37px, 9vw, 50px);
+  color: #e3f1ff;
+  margin-bottom: 15px;
+}
+
+.start-screen p {
+  font: 10px/2.2 sans-serif;
+  letter-spacing: 3px;
+  color: #9bb8d9;
+}
+
+button {
+  cursor: pointer;
+  color: white;
+  border: 1px solid #b5dcff80;
+  background: linear-gradient(135deg, #416b9e, #233e66);
+  border-radius: 40px;
+  padding: 16px 38px;
+  margin-top: 38px;
+  font-weight: bold;
+  letter-spacing: 3px;
+}
+
+.end-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background: #080f20ed;
+  backdrop-filter: blur(12px);
+  text-align: center;
+  padding: 25px;
+  opacity: 0;
+  visibility: hidden;
+  transition: .7s;
+}
+
+.end-screen.show {
+  opacity: 1;
+  visibility: visible;
+}
+
+.end-screen h2 {
+  font-size: 36px;
+  color: #d9edff;
+  margin-bottom: 15px;
+}
+
+.end-screen p {
+  font: 11px sans-serif;
+  letter-spacing: 2px;
+  color: #9bb8d9;
+}
+
+@media(max-width: 380px) {
+  .lyric-card {
+    width: 86vw;
+    min-height: 135px;
+    padding: 20px 16px;
+  }
+}
+
+@media(max-height: 600px) {
+  .header { top: 12px; }
+  .lyric-card { min-height: 120px; }
+  .progress-area { bottom: 12px; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="background"></div>
+<div class="vignette"></div>
+
+<canvas id="rainCanvas"></canvas>
+<canvas id="lightningCanvas"></canvas>
+<div class="flash" id="flash"></div>
+
+<div class="header">
+  <h1></h1>
+  <div class="divider"></div>
+  <p class="subtitle"></p>
+</div>
+
+<div id="lyricsContainer"></div>
+
+<div class="progress-area">
+  <div class="progress-info">
+    <span id="counter">00 / 00</span>
+    <span id="time">00:00</span>
+  </div>
+  <div class="progress-track">
+    <div class="progress-fill" id="progress"></div>
+  </div>
+</div>
+
+<div class="start-screen" id="startScreen">
+  <button id="startButton">play</button>
+</div>
+
+<div class="end-screen" id="endScreen">
+  <h2></h2>
+  <p></p>
+  <button id="replayButton">↻ PLAY AGAIN</button>
+</div>
+
+<audio id="music" preload="auto">
+  <source src="music.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+
+/* ADD YOUR LYRICS AND TIMESTAMPS HERE */
+
+const LYRICS = [
+  [0,  "Ako, ako, ako ang bagyooooo"],
+  [3,  "Kulimlim ng langit sa inyong dalawa"],
+  [7,  "Bulong ko sa hangin, \"Sana 'di kayo masaya\""],
+  [12, "Sa tibay ng bahay na titirhan niyo"],
+  [17, "Tatangayin ko bawat yero"],
+  [21, "Dilim ng paligid, buhos ng emosyon"],
+  [26, "Tunog ng pag-ibig sa sama ng panahon"],
+  [31, "Sa tibay ng bahay na titirhan niyo"],
+  [36, "Gigibain ko mga pader niyo"],
+  [41, "Dahil ako, ako ang bagyo"]
+];
+
+/* ELEMENTS */
+
+const music = document.getElementById("music");
+const container = document.getElementById("lyricsContainer");
+const counter = document.getElementById("counter");
+const timeDisplay = document.getElementById("time");
+const progress = document.getElementById("progress");
+const startScreen = document.getElementById("startScreen");
+const endScreen = document.getElementById("endScreen");
+const flash = document.getElementById("flash");
+
+let started = false;
+let nextLyricIndex = 0;
+let currentSide = "left";
+let cards = [];
+let lastFrame = 0;
+let animationID = null;
+
+/* START */
+
+async function startExperience() {
+  try {
+    await music.play();
+
+    started = true;
+    startScreen.classList.add("hide");
+    endScreen.classList.remove("show");
+
+    animationID = requestAnimationFrame(mainLoop);
+  } catch (error) {
+    alert("Check your music.mp3 file.");
+  }
+}
+
+document.getElementById("startButton")
+  .addEventListener("click", startExperience);
+
+/* TYPEWRITER */
+
+function getTypingDuration(index) {
+  const text = LYRICS[index][1];
+  const start = LYRICS[index][0];
+
+  const next = index < LYRICS.length - 1
+    ? LYRICS[index + 1][0]
+    : music.duration || 60;
+
+  return Math.min(
+    text.length * .130,
+    Math.max(.12, next - start - .12)
+  );
+}
+
+/* CREATE CARD */
+
+function createLyric(index) {
+  const card = document.createElement("div");
+  card.className = "lyric-card " + currentSide;
+
+  currentSide = currentSide === "left" ? "right" : "left";
+
+  const lyric = document.createElement("div");
+  lyric.className = "lyric-text";
+  card.appendChild(lyric);
+
+  container.appendChild(card);
+
+  cards.push({
+    element: card,
+    lyric,
+    text: LYRICS[index][1],
+    y: window.innerHeight + 40,
+    height: card.offsetHeight,
+    startTime: LYRICS[index][0],
+    typingDuration: getTypingDuration(index)
+  });
+
+  counter.textContent =
+    String(index + 1).padStart(2, "0") +
+    " / " + LYRICS.length;
+}
+
+/* UPDATE TYPING */
+
+function updateTyping(card, audioTime) {
+  const elapsed = audioTime - card.startTime;
+
+  const ratio = Math.max(
+    0,
+    Math.min(1, elapsed / card.typingDuration)
+  );
+
+  const count = Math.floor(ratio * card.text.length);
+
+  card.lyric.textContent = card.text.substring(0, count);
+}
+
+/* SCHEDULE LYRICS */
+
+function scheduleLyrics(time) {
+  while (
+    nextLyricIndex < LYRICS.length &&
+    time >= LYRICS[nextLyricIndex][0]
+  ) {
+    createLyric(nextLyricIndex);
+    nextLyricIndex++;
+  }
+}
+
+/* SCROLL UP */
+
+function animateCards(dt, audioTime) {
+  for (let i = cards.length - 1; i >= 0; i--) {
+    const card = cards[i];
+
+    updateTyping(card, audioTime);
+
+    card.y -= 80 * dt;
+
+    card.element.style.transform =
+      `translate3d(0,${card.y}px,0)`;
+
+    if (card.y + card.height < -30) {
+      card.element.remove();
+      cards.splice(i, 1);
+    }
+  }
+}
+
+/* PROGRESS */
+
+function updateProgress(time) {
+  const minutes = Math.floor(time / 60);
+  const seconds = Math.floor(time % 60);
+
+  timeDisplay.textContent =
+    String(minutes).padStart(2, "3") + ":" +
+    String(seconds).padStart(2, "3");
+
+  if (music.duration && isFinite(music.duration)) {
+    progress.style.width =
+      (time / music.duration * 100) + "%";
+  }
+}
+
+/* MAIN LOOP */
+
+function mainLoop(timestamp) {
+  if (!started || music.paused) return;
+
+  const dt = lastFrame
+    ? Math.min((timestamp - lastFrame) / 1000, .70)
+    : 0;
+
+  lastFrame = timestamp;
+
+  const time = music.currentTime;
+
+  scheduleLyrics(time);
+  animateCards(dt, time);
+  updateProgress(time);
+
+  animationID = requestAnimationFrame(mainLoop);
+}
+
+/* RAIN */
+
+const rainCanvas = document.getElementById("rainCanvas");
+const rainCtx = rainCanvas.getContext("2d");
+
+let rainWidth, rainHeight, drops = [];
+
+function resizeRain() {
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+
+  rainWidth = innerWidth;
+  rainHeight = innerHeight;
+
+  rainCanvas.width = rainWidth * dpr;
+  rainCanvas.height = rainHeight * dpr;
+
+  rainCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  drops = Array.from({length: 150}, () => ({
+    x: Math.random() * rainWidth,
+    y: Math.random() * rainHeight,
+    speed: 400 + Math.random() * 400,
+    length: 10 + Math.random() * 15
+  }));
+}
+
+function animateRain(timestamp) {
+  const dt = Math.min(
+    (timestamp - (animateRain.last || timestamp)) / 1000,
+    .05
+  );
+
+  animateRain.last = timestamp;
+
+  rainCtx.clearRect(0, 0, rainWidth, rainHeight);
+  rainCtx.strokeStyle = "#c0e8ff";
+  rainCtx.lineWidth = 1;
+  rainCtx.globalAlpha = .43;
+
+  drops.forEach(drop => {
+    drop.y += drop.speed * dt;
+    drop.x += drop.speed * dt * .176;
+
+    rainCtx.beginPath();
+    rainCtx.moveTo(drop.x, drop.y);
+    rainCtx.lineTo(drop.x - 4, drop.y - drop.length);
+    rainCtx.stroke();
+
+    if (drop.y > rainHeight + 30) {
+      drop.y = -30;
+      drop.x = Math.random() * rainWidth;
+    }
+  });
+
+  rainCtx.globalAlpha = 1;
+  requestAnimationFrame(animateRain);
+}
+
+/* LIGHTNING */
+
+const lightningCanvas = document.getElementById("lightningCanvas");
+const lightningCtx = lightningCanvas.getContext("2d");
+
+function resizeLightning() {
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+
+  lightningCanvas.width = innerWidth * dpr;
+  lightningCanvas.height = innerHeight * dpr;
+
+  lightningCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function makeBolt(x1, y1, x2, y2, roughness, depth = 0) {
+  if (depth >= 5) return [x1, y1, x2, y2];
+
+  const midX = (x1 + x2) / 2 +
+    (Math.random() - .5) * roughness;
+
+  const midY = (y1 + y2) / 2;
+
+  const left = makeBolt(
+    x1, y1, midX, midY, roughness * .6, depth + 1
+  );
+
+  const right = makeBolt(
+    midX, midY, x2, y2, roughness * .6, depth + 1
+  );
+  return left.concat(right.slice(2));
+}
+
+function drawBoltPath(points, width, color) {
+  lightningCtx.beginPath();
+  lightningCtx.moveTo(points[0], points[1]);
+
+  for (let i = 2; i < points.length; i += 2) {
+    lightningCtx.lineTo(points[i], points[i + 1]);
+  }
+
+  lightningCtx.strokeStyle = color;
+  lightningCtx.lineWidth = width;
+  lightningCtx.lineCap = "round";
+  lightningCtx.lineJoin = "round";
+  lightningCtx.stroke();
+}
+
+function drawLightning() {
+  const width = innerWidth;
+  const height = innerHeight;
+
+  const x1 = width * (.2 + Math.random() * .6);
+  const x2 = x1 + (Math.random() - .5) * width * .35;
+  const y2 = height * (.4 + Math.random() * .45);
+
+  const points = makeBolt(x1, 0, x2, y2, width * .09);
+
+  lightningCtx.clearRect(0, 0, width, height);
+
+  lightningCtx.shadowBlur = 30;
+  lightningCtx.shadowColor = "#a8d8ff";
+  drawBoltPath(points, 7, "#8acaff");
+
+  lightningCtx.shadowBlur = 12;
+  drawBoltPath(points, 2.5, "#ffffff");
+  lightningCtx.shadowBlur = 0;
+
+  for (let b = 0; b < 2; b++) {
+    const idx = 4 + Math.floor(
+      Math.random() * (points.length / 2 - 5)
+    ) * 2;
+
+    const branch = makeBolt(
+      points[idx],
+      points[idx + 1],
+      points[idx] + (Math.random() - .5) * 120,
+      points[idx + 1] + 100 + Math.random() * 130,
+      35
+    );
+
+    lightningCtx.shadowBlur = 12;
+    lightningCtx.shadowColor = "#a8d8ff";
+    drawBoltPath(branch, 2.5, "#d8edff");
+    lightningCtx.shadowBlur = 0;
+  }
+
+  flash.classList.remove("active");
+  void flash.offsetWidth;
+  flash.classList.add("active");
+
+  setTimeout(() => {
+    lightningCtx.clearRect(0, 0, width, height);
+  }, 260);
+}
+
+function scheduleLightning() {
+  setTimeout(() => {
+    drawLightning();
+
+    if (Math.random() > .45) {
+      setTimeout(drawLightning, 240);
+    }
+
+    scheduleLightning();
+  }, 3500 + Math.random() * 5500);
+}
+
+/* REPLAY */
+
+function replayExperience() {
+  music.pause();
+  music.currentTime = 0;
+
+  cancelAnimationFrame(animationID);
+
+  cards.forEach(card => card.element.remove());
+  cards = [];
+  container.innerHTML = "";
+
+  nextLyricIndex = 0;
+  currentSide = "left";
+  started = false;
+  lastFrame = 0;
+
+  counter.textContent = "00 / 00";
+  timeDisplay.textContent =
+  progress.style.width = "0%";
+
+  startScreen.classList.remove("hide");
+  endScreen.classList.remove("show");
+}
+
+document.getElementById("replayButton")
+  .addEventListener("click", replayExperience);
+
+/* SONG END */
+
+music.addEventListener("ended", () => {
+  started = false;
+  cancelAnimationFrame(animationID);
+
+  cards.forEach(card => card.element.remove());
+  cards = [];
+
+  endScreen.classList.add("show");
+});
+
+/* INITIALIZE */
+
+window.addEventListener("resize", () => {
+  resizeRain();
+  resizeLightning();
+});
+
+resizeRain();
+resizeLightning();
+
+requestAnimationFrame(animateRain);
+scheduleLightning();
+
+</script>
+</body>
+</html>
